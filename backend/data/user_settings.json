@@ -1,0 +1,12 @@
+{
+  "training_settings": {
+    "resolution": "640x360",
+    "fps": 5,
+    "quality": 75
+  },
+  "notification_settings": {
+    "trainingReminder": true,
+    "reportReminder": true,
+    "systemNotice": false
+  }
+}

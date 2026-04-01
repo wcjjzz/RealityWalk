@@ -1,0 +1,158 @@
+为你整理了一份面向 AI 代码生成的详细 PRD，你可以直接将其复制给 Cursor 作为项目初始化的 Context。
+
+面向 AI 编程助手的脑卒中康复 App 详细需求规格说明书 (PRD)
+一、 项目概述与技术栈建议
+本项目为脑卒中增强现实（AR）康复系统的移动端辅助 App。主要承担数据展示、AI 心理辅导以及作为侧方视角摄像头采集步态图像序列的功能。
+
+前端选型建议： UniApp 或 React Native（一套代码编译双端，适合快速迭代，且能方便调用原生摄像头）。
+
+
+后端选型建议： Python (FastAPI)。FastAPI 原生支持异步（Asynchronous），非常适合处理高并发的图像接收、AI 流式对话以及调用步态评估算法模型。
+
+
+数据库建议： PostgreSQL 或 MySQL（存储用户与训练数据），Redis（处理 AI 会话上下文和实时状态缓存）。
+
+
+通信协议： RESTful API（常规数据交互），WebSocket（训练模式下的图像连续推流与实时评分反馈）。
+
+二、 核心业务流程与系统架构
+1.
+训练协同流程： * PC 端/AR 端发起训练指令。
+2.
+o
+App 端通过 WebSocket 建立连接，进入【康复训练模式】。
+o
+o
+App 以固定帧率（如 5 FPS）截取摄像头画面，转为 Base64 或二进制流通过 WebSocket 持续发送至 Python 后端。
+o
+o
+Python 后端将图像流喂给“基于混合注意力机制的轻量级卷积网络”进行实时推理。
+o
+o
+后端将偏差计算结果和分级评分通过 WebSocket 实时推回 App 和 PC 端进行画面渲染和反馈。
+o
+三、 详细功能模块说明与验收标准 (Acceptance Criteria)
+1. 首页 (Dashboard)
+功能描述： 展示患者历史康复数据、评分趋势及量表入口。
+
+UI 组成： * 顶部：个人问候语及简要状态概览。
+
+o
+中部：数据图表区（使用 Echarts 或图表组件），展示最近 7 次/30 次的训练评分（分级、完成度）折线图。
+o
+o
+下部：历史训练记录列表（时间倒序排列，点击进入详情），以及康复自评问卷入口。
+o
+
+AI 生成提示 (给 Cursor)： 需要实现一个支持下拉刷新的列表组件和一个折线图组件。图表数据需从后端接口获取并动态渲染。
+
+2. 康复训练模式 (Training Mode)
+功能描述： 核心的协同工具模块，作为侧方视角的图像采集器。
+
+UI 组成： * 全屏相机预览界面。
+
+o
+连接状态指示灯（未连接、已连接、传输中）。
+o
+o
+实时文字反馈遮罩层（如：“得分：85，步幅正常”）。
+o
+o
+结束训练按钮（需二次确认）。
+o
+
+功能逻辑：
+
+o
+用户点击“准备就绪”，请求麦克风/摄像头权限。
+o
+o
+与后端建立 WebSocket 连接。
+o
+o
+关键机制： 开启定时器，每隔 N 毫秒从 <camera> 组件获取一帧画面，压缩后发送至服务器。
+o
+o
+接收服务器传回的 JSON 消息，更新界面的实时评分。
+o
+
+AI 生成提示 (给 Cursor)： 此页面不要做过于复杂的动画，确保主线程不阻塞。重点处理 WebSocket 的重连机制（Reconnection）和相机帧的获取与压缩。
+
+3. AI 陪聊 (AI Companion)
+功能描述： 接入大语言模型，提供 24 小时心理疏导与康复答疑。
+
+UI 组成： * 类似微信的聊天气泡界面。
+
+o
+底部输入框，包含文字输入、语音输入（按住说话）按键。
+o
+
+功能逻辑：
+
+o
+支持流式输出（Server-Sent Events 或 WebSocket），文字逐字显示，提升用户体验。
+o
+o
+语音输入需调用原生录音 API，上传至后端进行 ASR（语音转文字）处理。
+o
+o
+后端大模型需注入 System Prompt，设定其角色为康复治疗师。
+o
+
+AI 生成提示 (给 Cursor)： 聊天界面需支持长列表滚动触底（Scroll to bottom）。对接后端流式 API，处理 Markdown 格式的渲染。
+
+4. 我的页面 (User Profile)
+功能描述： 管理基本信息与 App 设置。
+
+UI 组成： * 用户基础信息卡片（头像、患侧说明、发病时间）。
+
+o
+列表菜单：修改资料、参数设置（如图像上传分辨率、帧率调节）、关于我们、退出登录。
+o
+
+功能逻辑：
+
+o
+表单提交更新用户信息。
+o
+o
+本地持久化存储（LocalStorage/AsyncStorage）系统设置项。
+o
+四、 核心 API 接口设计参考 (供后端生成使用)
+交给 AI 时，提供明确的 API 路径会让后端代码生成更加精准：
+
+GET /api/v1/user/profile - 获取个人信息
+
+
+POST /api/v1/user/profile - 更新个人信息
+
+
+GET /api/v1/training/history?limit=10&offset=0 - 获取历史训练列表与评分
+
+
+GET /api/v1/training/stats - 获取用于图表渲染的统计数据
+
+
+POST /api/v1/chat/message - AI 聊天接口（支持 SSE 流式返回）
+
+
+WebSocket: ws://[host]/api/v1/ws/training/stream
+
+o
+Client 发送： {"type": "frame", "timestamp": 16123... , "data": "base64_string"}
+o
+o
+Server 返回： {"type": "score", "score": 85, "feedback": "保持躯干稳定"}
+o
+五、 数据库表结构建议 (供后端模型生成使用)
+
+users: id, username, password_hash, side_affected (患侧), stroke_date (发病日期), created_at
+
+
+training_records: id, user_id, start_time, end_time, average_score, severity_level (偏瘫严重程度评级), details (JSON 格式存储详细表现)
+
+
+chat_messages: id, user_id, role (user/assistant), content, created_at
+
+
+将这份文档提供给 Cursor 时，你可以直接让它先基于这份 PRD 搭建 Python FastAPI 的后端基础骨架和数据库模型 (SQLAlchemy/Tortoise ORM)，或者让它先构建 前端的四个核心页面 UI。

@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>脑卒中康复 App 演示 (面向 AI 生成)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; background-color: #f3f4f6; }
+        .safe-area-bottom { padding-bottom: env(safe-area-inset-bottom); }
+        /* 模拟手机边框 */
+        .phone-container {
+            width: 375px; height: 812px;
+            border: 12px solid #333; border-radius: 40px;
+            margin: 20px auto; overflow: hidden;
+            position: relative; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            background: #f3f4f6; display: flex; flex-direction: column;
+        }
+        .notch {
+            position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+            width: 150px; height: 25px; background: #333;
+            border-bottom-left-radius: 15px; border-bottom-right-radius: 15px; z-index: 50;
+        }
+    </style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // ==========================================
+    // 模拟数据 (Mock Data)
+    // ==========================================
+    const mockHistory = [
+        { id: 1, date: '2023-10-27 10:30', score: 88, level: '轻度' },
+        { id: 2, date: '2023-10-26 15:00', score: 82, level: '轻度' },
+        { id: 3, date: '2023-10-25 09:15', score: 75, level: '中度' },
+    ];
+
+    const mockStats = [60, 65, 75, 72, 82, 88]; // 模拟折线图数据
+
+    // ==========================================
+    // 1. 首页 (Dashboard)
+    // ==========================================
+    function DashboardPage() {
+        return (
+            <div className="flex-1 overflow-y-auto p-4 pt-10 text-gray-800">
+                {/* 顶部问候 [PRD source: 18] */}
+                <div className="mb-6">
+                    <h1 className="text-2xl font-bold text-gray-900">你好，王大爷</h1>
+                    <p className="text-gray-600">今天是复健的第 45 天，加油！</p>
+                </div>
+
+                {/* 状态概览 [PRD source: 18] */}
+                <div className="grid grid-cols-2 gap-4 mb-6">
+                    <div className="bg-blue-50 p-4 rounded-xl border border-blue-100">
+                        <div className="text-sm text-blue-600">最近评分</div>
+                        <div className="text-3xl font-bold text-blue-700">88 <span className="text-lg font-normal">分</span></div>
+                    </div>
+                    <div className="bg-green-50 p-4 rounded-xl border border-green-100">
+                        <div className="text-sm text-green-600">康复进度</div>
+                        <div className="text-3xl font-bold text-green-700">75<span className="text-lg font-normal">%</span></div>
+                    </div>
+                </div>
+
+                {/* 数据图表区 (模拟) [PRD source: 19] */}
+                <div className="bg-white p-4 rounded-xl shadow-sm mb-6">
+                    <h2 className="text-lg font-semibold mb-3">评分趋势 (最近7次)</h2>
+                    <div className="h-32 w-full bg-gray-50 rounded flex items-end justify-between px-2 pt-2 border-b border-l border-gray-200">
+                        {mockStats.map((score, index) => (
+                            <div key={index} className="flex flex-col items-center w-1/7">
+                                <div className="bg-blue-500 w-4 rounded-t" style={{height: `${score}%`}}></div>
+                                <span className="text-xs text-gray-400 mt-1">{index+1}</span>
+                            </div>
+                        ))}
+                    </div>
+                    <p className="text-xs text-center text-gray-400 mt-2">AI 提示：Cursor 需在此处集成 Echarts 实现动态折线图 </p>
+                </div>
+
+                {/* 历史记录列表 [PRD source: 20] */}
+                <div className="bg-white p-4 rounded-xl shadow-sm">
+                    <div className="flex justify-between items-center mb-3">
+                        <h2 className="text-lg font-semibold">历史训练</h2>
+                        <span className="text-sm text-blue-600">查看全部</span>
+                    </div>
+                    <div className="space-y-3">
+                        {mockHistory.map(item => (
+                            <div key={item.id} className="flex justify-between items-center p-3 bg-gray-50 rounded-lg border border-gray-100">
+                                <div>
+                                    <div className="font-medium text-gray-700">{item.date}</div>
+                                    <div className="text-sm text-gray-500">偏瘫严重程度：{item.level}</div>
+                                </div>
+                                <div className="text-xl font-bold text-blue-600">{item.score}分</div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+                
+                {/* 悬浮量表入口 */}
+                <div className="fixed bottom-24 right-8 bg-orange-500 text-white p-4 rounded-full shadow-lg text-center flex flex-col items-center justify-center border-4 border-white">
+                    <i className="fas fa-clipboard-list text-xl mb-1"></i>
+                    <span className="text-xs font-bold">自评</span>
+                </div>
+            </div>
+        );
+    }
+
+    // ==========================================
+    // 2. 康复训练模式 (Training Mode)
+    // ==========================================
+    function TrainingPage() {
+        const [status, setStatus] = useState('已连接'); // 未连接, 已连接, 传输中 
+        const [score, setScore] = useState(0);
+        const [feedback, setFeedback] = useState('准备就绪');
+        const [isTraining, setIsTraining] = useState(false);
+
+        // 模拟 WebSocket 收到消息更新 
+        useEffect(() => {
+            if (!isTraining) return;
+            const timer = setInterval(() => {
+                const newScore = Math.floor(Math.random() * 20) + 70;
+                setScore(newScore);
+                setFeedback(newScore > 80 ? '步幅正常' : '请保持躯干稳定');
+            }, 2000);
+            return () => clearInterval(timer);
+        }, [isTraining]);
+
+        const startTraining = () => {
+            setIsTraining(true);
+            setStatus('传输中');
+        }
+
+        const stopTraining = () => {
+            if(window.confirm("确定要结束本次训练吗？")) { // 二次确认 
+                setIsTraining(false);
+                setStatus('已连接');
+                setScore(0);
+                setFeedback('训练已结束');
+            }
+        }
+
+        return (
+            <div className="flex-1 flex flex-col relative bg-black pt-10">
+                {/* 全屏相机预览 (模拟) [PRD source: 24] */}
+                <div className="absolute inset-0 bg-gray-900 flex items-center justify-center">
+                    <i className="fas fa-camera text-9xl text-gray-700"></i>
+                    <p className="absolute text-gray-500 bottom-40">此处为原生相机预览画面</p>
+                </div>
+
+                {/* 界面遮罩层 */}
+                <div className="relative z-10 flex-1 flex flex-col p-4 justify-between">
+                    {/* 顶部状态 */}
+                    <div className="flex justify-between items-center bg-black bg-opacity-50 p-3 rounded-lg">
+                        <div className="flex items-center">
+                            <span className={`h-3 w-3 rounded-full mr-2 ${status === '传输中' ? 'bg-green-500 animate-pulse' : 'bg-yellow-500'}`}></span>
+                            <span className="text-white text-sm">{status}</span>
+                        </div>
+                        {isTraining && <div className="text-xs text-gray-300">5 FPS 采集流</div>}
+                    </div>
+
+                    {/* 实时文字反馈 */}
+                    {isTraining && (
+                        <div className="bg-black bg-opacity-60 p-5 rounded-2xl text-center border border-gray-700 my-auto">
+                            <div className="text-sm text-gray-300 mb-1">当前评分</div>
+                            <div className="text-6xl font-bold text-green-400 mb-2">{score}</div>
+                            <div className="text-xl text-white font-semibold">{feedback}</div>
+                        </div>
+                    )}
+
+                    {/* 底部控制按钮 */}
+                    <div className="pb-10 text-center">
+                        {!isTraining ? (
+                            <button onClick={startTraining} className="bg-blue-600 text-white px-8 py-3 rounded-full text-lg font-semibold shadow-lg">
+                                <i className="fas fa-play mr-2"></i>开始康复训练
+                            </button>
+                        ) : (
+                            <button onClick={stopTraining} className="bg-red-600 text-white px-8 py-3 rounded-full text-lg font-semibold shadow-lg">
+                                <i className="fas fa-stop mr-2"></i>结束训练
+                            </button>
+                        )}
+                        <p className="text-xs text-gray-400 mt-4">AI 提示：此页面需处理 Native 相机帧获取与 WS 重连 </p>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    // ==========================================
+    // 3. AI 陪聊 (AI Companion)
+    // ==========================================
+    function ChatPage() {
+        // 模拟聊天记录 
+        const [messages, setMessages] = useState([
+            { id: 1, role: 'assistant', content: '您好，我是您的康复助手。今天感觉患侧肢体力量怎么样？' },
+            { id: 2, role: 'user', content: '今天早上感觉腿有点僵硬，不太舒服。' },
+            { id: 3, role: 'assistant', content: '这是正常的术后反应。您可以尝试先做一组轻柔的踝泵练习，每次15下，看看能否缓解。' },
+        ]);
+        const [inputValue, setInputValue] = useState('');
+
+        const handleSend = () => {
+            if(!inputValue.trim()) return;
+            const userMsg = { id: Date.now(), role: 'user', content: inputValue };
+            setMessages(prev => [...prev, userMsg]);
+            setInputValue('');
+            // 模拟 AI 回复 
+            setTimeout(() => {
+                setMessages(prev => [...prev, { id: Date.now()+1, role: 'assistant', content: '收到，正在为您联系您的主治医生确认。同时请尽量保持患侧保暖。 (AI建议：此处应调用SSE接口流式输出 Markdown) ' }]);
+            }, 1000);
+        }
+
+        return (
+            <div className="flex-1 flex flex-col bg-gray-50 pt-10">
+                {/* 标题栏 */}
+                <div className="p-4 bg-white border-b border-gray-200 text-center font-semibold text-lg text-gray-800">AI 康复治疗师</div>
+
+                {/* 聊天气泡界面 */}
+                <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                    {messages.map(msg => (
+                        <div key={msg.id} className={`flex ${msg.role === 'user' ? 'justify-end' : ''}`}>
+                            {msg.role === 'assistant' && <div className="w-9 h-9 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 mr-2 border border-blue-200"><i className="fas fa-robot"></i></div>}
+                            <div className={`max-w-[70%] p-3 rounded-2xl ${msg.role === 'user' ? 'bg-blue-600 text-white rounded-br-none' : 'bg-white text-gray-800 rounded-bl-none shadow-sm'}`}>
+                                {msg.content}
+                            </div>
+                        </div>
+                    ))}
+                </div>
+
+                {/* 底部输入框 */}
+                <div className="safe-area-bottom p-3 bg-white border-t border-gray-200 flex items-center space-x-2">
+                    <button className="text-gray-500 w-10 h-10 rounded-full flex items-center justify-center bg-gray-100"><i className="fas fa-microphone text-lg"></i></button>
+                    <input 
+                        type="text" 
+                        value={inputValue}
+                        onChange={(e) => setInputValue(e.target.value)}
+                        placeholder="咨询康复问题..." 
+                        className="flex-1 p-2 border border-gray-300 rounded-full px-4 focus:outline-none focus:border-blue-400"
+                    />
+                    <button onClick={handleSend} className="bg-blue-600 text-white w-10 h-10 rounded-full flex items-center justify-center"><i className="fas fa-paper-plane"></i></button>
+                </div>
+            </div>
+        );
+    }
+
+    // ==========================================
+    // 4. 我的页面 (User Profile)
+    // ==========================================
+    function ProfilePage() {
+        return (
+            <div className="flex-1 overflow-y-auto bg-gray-50 pt-10 text-gray-800">
+                {/* 用户信息卡片 */}
+                <div className="bg-white p-6 flex items-center space-x-4 border-b border-gray-100 shadow-sm">
+                    <div className="w-16 h-16 rounded-full bg-gray-200 flex items-center justify-center text-gray-400 text-3xl"><i className="fas fa-user"></i></div>
+                    <div>
+                        <div className="text-xl font-bold">王大爷</div>
+                        <div className="text-sm text-gray-500 mt-1">左侧偏瘫 | 发病日期: 2023-09-10</div>
+                    </div>
+                </div>
+
+                {/* 列表菜单 */}
+                <div className="mt-4 bg-white border-t border-b border-gray-100">
+                    {[
+                        { icon: 'fa-user-edit', text: '修改个人资料' },
+                        { icon: 'fa-sliders-h', text: '训练参数设置 (分辨率/帧率)', info: '5 FPS' },
+                        { icon: 'fa-bell', text: '消息通知' },
+                        { icon: 'fa-info-circle', text: '关于我们' },
+                    ].map((item, index) => (
+                        <div key={index} className="flex justify-between items-center p-4 border-b border-gray-100 active:bg-gray-50">
+                            <div className="flex items-center text-gray-700">
+                                <i className={`fas ${item.icon} w-6 mr-3 text-blue-500`}></i>
+                                {item.text}
+                            </div>
+                            <div className="flex items-center text-gray-400 text-sm">
+                                {item.info && <span className="mr-2 text-gray-400">{item.info}</span>}
+                                <i className="fas fa-chevron-right text-xs"></i>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+
+                {/* 退出登录 */}
+                <div className="mt-6 px-4">
+                    <button className="w-full bg-white text-red-600 py-3 rounded-xl border border-gray-200 font-semibold active:bg-red-50">退出登录</button>
+                </div>
+
+                <p className="text-xs text-center text-gray-400 mt-6 px-4">AI 提示：系统设置项需进行本地持久化存储 (LocalStorage) </p>
+            </div>
+        );
+    }
+
+    // ==========================================
+    // App 根组件 (含底部导航)
+    // ==========================================
+    function App() {
+        // 当前激活的页面标签名
+        const [activeTab, setActiveTab] = useState('首页');
+
+        // 底部导航项配置
+        const navItems = [
+            { name: '首页', icon: 'fa-home', component: <DashboardPage /> },
+            { name: '康复训练', icon: 'fa-walking', component: <TrainingPage /> },
+            { name: 'AI陪聊', icon: 'fa-comments', component: <ChatPage /> },
+            { name: '我的', icon: 'fa-user', component: <ProfilePage /> },
+        ];
+
+        return (
+            <div className="phone-container shadow-2xl">
+                <div className="notch"></div> {/* 模拟手机刘海 */}
+                
+                {/* 页面内容区域 */}
+                {navItems.find(item => item.name === activeTab)?.component}
+
+                {/* 底部导航栏 */}
+                <div className="bg-white border-t border-gray-200 safe-area-bottom z-50">
+                    <div className="flex justify-around items-center h-16">
+                        {navItems.map(item => (
+                            <button 
+                                key={item.name} 
+                                onClick={() => setActiveTab(item.name)}
+                                className={`flex flex-col items-center w-1/4 ${activeTab === item.name ? 'text-blue-600' : 'text-gray-400'}`}
+                            >
+                                <i className={`fas ${item.icon} text-xl mb-1`}></i>
+                                <span className="text-xs font-medium">{item.name}</span>
+                                {item.name === '康复训练' && <span className="absolute top-1 bg-red-500 text-white text-min rounded-full h-2 w-2"></span>}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    // 渲染应用
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+</script>
+
+</body>
+</html>
